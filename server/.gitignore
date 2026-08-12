@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+temp/
+*.log
+
+/src/generated/prisma
+
+# Secrets & Database
+.env
+.env.*
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3

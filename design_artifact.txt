@@ -1,0 +1,66 @@
+Movie Finder – Media Processing Flow (Best Practice)
+Image Recognition
+1. Flutter
+User selects an image.
+Upload the original image to the backend using multipart/form-data.
+Do not convert the image to Base64 in the app.
+Keep the client simple and let the backend handle processing.
+
+↓
+
+2. Fastify Backend
+Validate the upload (type, size, corruption).
+Resize the image if necessary (e.g. longest side 1280–1600 px).
+Compress the image (JPEG quality ~80–85%) to reduce bandwidth and AI costs.
+Convert the image to the format required by the AI SDK.
+Build the AI prompt.
+Send the processed image to Gemini.
+Return only the structured response to the Flutter app.
+Delete any temporary files.
+
+↓
+
+3. AI
+Analyze the screenshot.
+Identify the movie or TV show.
+Return:
+Title
+Year
+Confidence
+Short explanation
+Video Recognition
+1. Flutter
+User selects or records a video.
+Limit the maximum duration (e.g. 15–20 seconds).
+Upload the original video using multipart/form-data.
+Do not extract frames on the device.
+
+↓
+
+2. Fastify Backend
+Validate the upload (type, duration, size).
+Save the video temporarily.
+Extract representative frames using FFmpeg (around 6–8 frames).
+Prefer scene-change detection over fixed 1-second intervals when possible.
+Compress the extracted frames if needed.
+Send all selected frames in a single AI request with a prompt explaining that they belong to the same video.
+Delete the temporary video and extracted frames after processing.
+
+↓
+
+3. AI
+Analyze all frames together.
+Combine information from every frame.
+Identify the movie or TV show.
+Return:
+Title
+Year
+Confidence
+Short explanation
+Why This Approach?
+Keeps the Flutter app lightweight.
+Protects the AI API key.
+Reduces bandwidth and processing costs.
+Allows preprocessing logic to evolve without updating the app.
+Makes it easy to switch AI providers in the future.
+Centralizes validation, logging, rate limiting, and error handling on the backend.

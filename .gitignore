@@ -45,5 +45,19 @@ app.*.map.json
 /android/app/release
 
 
-# Personal
+# Personal, Secrets & Databases
 .env
+.env.*
+*.key
+*.pem
+SKILL.md
+
+# SQLite Database
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+# Keystores (Android)
+*.keystore
+*.jks
