@@ -1,88 +1,89 @@
 # Movie Recognition App
 
-A Flutter app that recognizes movies through AI-powered description analysis and displays rich movie information using the OMDB API.
+A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to identify movies from images, short video clips, or text descriptions, enriched with rich details from the OMDb API.
 
-## Features
+## 🌟 Features
 
-- 🎬 **Movie Description Analysis**: Describe a movie and get AI-powered suggestions
-- 📱 **Rich Movie Details**: Display movie posters, ratings, cast, and plot information
-- ⭐ **IMDB Integration**: Shows IMDB ratings and links to movie pages
-- 🎥 **Trailer Links**: Direct links to YouTube trailers
-- 📋 **Copy Functionality**: Tap to copy movie names
-- 🌙 **Dark Theme**: Beautiful dark UI matching the provided template
+- **Google Authentication**: Secure login using Google Sign-in on Android, iOS, and Web.
+- **JWT Protection**: Backend API secured with fastify-jwt tokens.
+- **Multimodal AI Recognition**:
+  - 🖼️ **Images**: Upload a movie screenshot or poster.
+  - 🎥 **Video**: Upload a short video clip/scene.
+  - 📝 **Text**: Describe a movie's plot or quotes.
+- **Rich Movie Details**: High-quality posters, IMDB ratings, cast, and plot information powered by OMDb.
+- **SaaS Ready**: Built with Prisma and SQLite, architected to support future credit systems and subscriptions.
 
-## Setup Instructions
+## 🏗️ Architecture
 
-### 1. API Keys Required
+- **Frontend**: Flutter (Mobile & Web)
+- **Backend**: Fastify (Node.js)
+- **Database**: SQLite (via Prisma ORM)
+- **AI Model**: Google Gemini (gemini-3.1-flash-lite)
+- **External Data**: OMDb API
 
-You'll need two API keys to run this app:
+## 🚀 Setup Instructions
 
-#### OMDB API Key (for movie data)
-1. Visit [OMDB API](https://www.omdbapi.com/apikey.aspx)
-2. Sign up for a free API key
-3. Copy your key
+### 1. API Keys & OAuth Credentials Required
 
-#### OpenRouter API Key (for AI movie suggestions)
-1. Visit [OpenRouter](https://openrouter.ai/)
-2. Sign up and get your API key
-3. Copy your key
+You will need the following credentials:
 
-### 2. Configure Environment Variables
+1. **Google Gemini API Key**: Get it from [Google AI Studio](https://aistudio.google.com/).
+2. **OMDb API Key**: Get it from [OMDb API](https://www.omdbapi.com/).
+3. **Google OAuth Client IDs**: 
+   - An **Android Client ID** (mapped to your SHA-1 key for Flutter).
+   - A **Web Client ID** (for the backend server to verify tokens).
 
-1. Update the `.env` file with your API keys:
-```properties
-FIND_MOVIE_KEY=your_openrouter_api_key_here
-OMDB_API_KEY=your_omdb_api_key_here
-```
+### 2. Backend Setup (Fastify)
 
-### 3. Install Dependencies
+1. Navigate to the server folder:
+   ```bash
+   cd server
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Create a `.env` file in the `server/` directory:
+   ```properties
+   PORT=3000
+   HOST=0.0.0.0
+   GEMINI_API_KEY=your_gemini_api_key
+   OMDB_API_KEY=your_omdb_api_key
+   JWT_SECRET=super_secret_jwt_key
+   GOOGLE_CLIENT_ID=your_web_oauth_client_id
+   ```
+4. Initialize the Prisma SQLite database:
+   ```bash
+   npx prisma db push
+   ```
+5. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-```bash
-flutter pub get
-```
+### 3. Frontend Setup (Flutter)
 
-### 4. Run the App
+1. Return to the root folder:
+   ```bash
+   cd ..
+   ```
+2. Create a `.env` file in the root directory:
+   ```properties
+   GOOGLE_CLIENT_ID=your_web_oauth_client_id
+   ```
+3. Install dependencies:
+   ```bash
+   flutter pub get
+   ```
+4. Run the app:
+   ```bash
+   flutter run
+   ```
 
-```bash
-flutter run
-```
+## 🔒 Security
 
-## Usage
-
-1. **Describe a Movie**: Navigate to "Describe Movie" and enter a description
-2. **AI Analysis**: The app uses AI to analyze your description and suggest a movie
-3. **Rich Display**: View the movie with poster, rating, trailer links, and details
-4. **Copy Movie Name**: Tap the movie title to copy it to clipboard
-5. **External Links**: Tap "Watch Trailer" or "IMDb Page" to open in browser
-
-## Architecture
-
-- **Single File App**: All UI components in `lib/main.dart` for simplicity
-- **OMDB Service**: `lib/omdb_service.dart` handles movie data fetching
-- **DeepSeek Service**: `lib/find_by_chat.dart` handles AI movie suggestions
-- **Dark Theme**: Custom dark color scheme matching the template design
-
-## API Integration
-
-### OMDB API
-- Fetches movie details including poster, rating, cast, plot
-- Handles both movies and TV series
-- Graceful fallback when data is unavailable
-
-### OpenRouter/DeepSeek
-- AI-powered movie suggestion from descriptions
-- Handles natural language processing for movie identification
-
-## Error Handling
-
-- Loading states with progress indicators
-- Graceful fallbacks when APIs are unavailable
-- Error messages for failed requests
-- Offline poster placeholders with gradient backgrounds
-
-## Performance
-
-- Lazy loading of movie data
-- Cached image loading for posters
-- Efficient state management with StatefulWidget
-- Responsive design for different screen sizes
+This application uses a secure handshake between the Flutter App and Fastify Backend:
+1. Flutter gets an `idToken` from the native Google Sign-in flow.
+2. The Fastify backend cryptographically verifies the token using `google-auth-library`.
+3. Fastify issues a signed `JWT` and stores the user in the SQLite database.
+4. All AI inference endpoints (`/api/recognize/*`) are protected by a Fastify middleware requiring this JWT via the `Authorization: Bearer <token>` header.
