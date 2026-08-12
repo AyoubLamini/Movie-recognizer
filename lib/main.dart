@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'dart:ui';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -31,18 +34,16 @@ class MovieRecognitionApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB),
+          seedColor: const Color(0xFF2A52BE),
           brightness: Brightness.light,
-          surface: Colors.white,
-          primary: const Color(0xFF2563EB),
         ),
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        textTheme: GoogleFonts.outfitTextTheme(),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF0F172A),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
           elevation: 0,
-          surfaceTintColor: Colors.transparent,
         ),
       ),
       home: const SplashPage(),
@@ -126,16 +127,30 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
     await Future.delayed(const Duration(milliseconds: 2200));
     if (!mounted) return;
     if (AuthService.token != null) {
-      Navigator.pushReplacementNamed(context, '/home');
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) => const HomePage(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+      );
     } else {
-      Navigator.pushReplacementNamed(context, '/login');
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) => const LoginPage(),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFF000080),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -147,48 +162,34 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
-                  ),
+                  color: Colors.white.withOpacity(0.1),
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.indigo.withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    )
-                  ],
                 ),
                 child: const Stack(
                   alignment: Alignment.center,
                   children: [
                     Icon(Icons.movie_filter, size: 64, color: Colors.white),
                     Icon(Icons.search, size: 28, color: Colors.white70),
-                    Positioned(
-                      bottom: 6,
-                      right: 12,
-                      child: Icon(Icons.play_circle_fill, size: 24, color: Colors.yellow),
-                    ),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 24),
-            Text(
+            const Text(
               'Movie Finder',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Colors.grey.shade800,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 8),
-            Text(
+            const Text(
               'Powered by AI',
               style: TextStyle(
                 fontSize: 14,
                 fontStyle: FontStyle.italic,
-                color: Colors.grey.shade600,
+                color: Colors.white70,
               ),
             ),
           ],
@@ -411,15 +412,42 @@ class _HomePageState extends State<HomePage> {
   
   bool? _isConnected;
   String _statusText = 'Checking backend...';
+  int? _credits;
+  
+  bool _isMovieText = true;
+  Timer? _textTimer;
 
   @override
   void initState() {
     super.initState();
     _checkServer();
+    _fetchCredits();
+    
+    _textTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (mounted) {
+        setState(() {
+          _isMovieText = !_isMovieText;
+        });
+      }
+    });
+  }
+
+  Future<void> _fetchCredits() async {
+    try {
+      final user = await ApiService.fetchMe();
+      if (mounted) {
+        setState(() {
+          _credits = user['credits'];
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch credits: $e');
+    }
   }
   
   @override
   void dispose() {
+    _textTimer?.cancel();
     _textController.dispose();
     super.dispose();
   }
@@ -519,6 +547,7 @@ class _HomePageState extends State<HomePage> {
       setState(() => _isProcessing = true);
       try {
         final result = await ApiService.recognizeText(text);
+        _fetchCredits();
         if (!mounted) return;
         setState(() => _isProcessing = false);
         navigator.pushNamed('/movie-result', arguments: {
@@ -543,6 +572,7 @@ class _HomePageState extends State<HomePage> {
           bytes: _file!.bytes,
           filename: _file!.name,
         );
+        _fetchCredits();
         if (!mounted) return;
         setState(() => _isProcessing = false);
         navigator.pushNamed('/movie-result', arguments: {
@@ -567,6 +597,7 @@ class _HomePageState extends State<HomePage> {
           bytes: _file!.bytes,
           filename: _file!.name,
         );
+        _fetchCredits();
         if (!mounted) return;
         setState(() => _isProcessing = false);
         navigator.pushNamed('/movie-result', arguments: {
@@ -589,26 +620,43 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: const Color(0xFFF8FAFC),
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Movie Finder', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text('Movie Finder', style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 20)),
         centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
         actions: [
+          if (_credits != null)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF87CEEB), // Sky Blue solid
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.bolt, color: Color(0xFF000080), size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$_credits',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF000080)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           IconButton(
             tooltip: 'Server Settings',
             icon: Icon(
               Icons.dns_outlined,
-              color: _isConnected == true ? const Color(0xFF16A34A) : const Color(0xFF2563EB),
+              color: _isConnected == true ? Colors.white : Colors.redAccent,
             ),
             onPressed: () => showServerSettingsDialog(context, _checkServer),
           ),
           IconButton(
             tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout, color: Color(0xFFDC2626)),
+            icon: const Icon(Icons.logout, color: Colors.white),
             onPressed: () async {
               await AuthService.signOut();
               if (context.mounted) {
@@ -618,135 +666,218 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (_isConnected == false)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                color: const Color(0xFFDC2626).withValues(alpha: 0.1),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline, size: 16, color: Color(0xFFDC2626)),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Server: $_statusText',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFDC2626)),
+      body: Stack(
+        children: [
+          // Top Navy Blue background with startup curtain animation
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 1.0, end: 0.45),
+            duration: const Duration(milliseconds: 1000),
+            curve: Curves.easeInOutCubic,
+            builder: (context, value, child) {
+              return Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.of(context).size.height * value,
+                child: child!,
+              );
+            },
+            child: Container(color: const Color(0xFF000080)),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                if (_isConnected == false)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    color: Colors.redAccent,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, size: 16, color: Colors.white),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Server: $_statusText',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Find any movie.',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                              letterSpacing: -0.5,
-                            ),
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Find any ',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: -0.5,
+                                    ),
+                                  ),
+                                  Stack(
+                                    alignment: Alignment.centerLeft,
+                                    children: [
+                                      // Invisible text to lock the layout width to the longest word
+                                      Opacity(
+                                        opacity: 0,
+                                        child: Text(
+                                          'series.',
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 36,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.5,
+                                          ),
+                                        ),
+                                      ),
+                                      Opacity(
+                                        opacity: 0,
+                                        child: Text(
+                                          'movie.',
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 36,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.5,
+                                          ),
+                                        ),
+                                      ),
+                                      AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 600),
+                                        switchInCurve: Curves.easeOutCubic,
+                                        switchOutCurve: Curves.easeInCubic,
+                                        layoutBuilder: (Widget? currentChild, List<Widget> previousChildren) {
+                                          return Stack(
+                                            alignment: Alignment.centerLeft,
+                                            children: <Widget>[
+                                              ...previousChildren,
+                                              if (currentChild != null) currentChild,
+                                            ],
+                                          );
+                                        },
+                                        transitionBuilder: (Widget child, Animation<double> animation) {
+                                          return FadeTransition(
+                                            opacity: animation,
+                                            child: SlideTransition(
+                                              position: Tween<Offset>(
+                                                begin: const Offset(0.0, 0.4),
+                                                end: Offset.zero,
+                                              ).animate(animation),
+                                              child: child,
+                                            ),
+                                          );
+                                        },
+                                        child: Text(
+                                          _isMovieText ? 'movie.' : 'series.',
+                                          key: ValueKey<bool>(_isMovieText),
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 36,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                            letterSpacing: -0.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Describe it, show us a scene, or upload a short clip.',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 16,
+                                  color: Colors.white70,
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                              _buildSegmentedControl(),
+                              const SizedBox(height: 24),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: _buildInputArea(),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Describe it, show us a scene, or upload a short clip.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Color(0xFF64748B),
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 40),
-                          _buildSegmentedControl(),
-                          const SizedBox(height: 32),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 250),
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            child: _buildInputArea(),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+
+  bool _hasEnoughCredits(int index) {
+    int requiredCredits = index == 0 ? 2 : (index == 1 ? 5 : 15);
+    return _credits != null && _credits! >= requiredCredits;
   }
 
   Widget _buildSegmentedControl() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0).withValues(alpha: 0.4),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       padding: const EdgeInsets.all(4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildSegment(0, 'Description', Icons.text_fields),
-            _buildSegment(1, 'Image', Icons.image_outlined),
-            _buildSegment(2, 'Video', Icons.videocam_outlined),
-          ],
-        ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildSegment(0, 'Text', Icons.text_fields),
+          _buildSegment(1, 'Image', Icons.image_outlined),
+          _buildSegment(2, 'Video', Icons.videocam_outlined),
+        ],
       ),
     );
   }
 
   Widget _buildSegment(int index, String label, IconData icon) {
     final isSelected = _selectedIndex == index;
-    return GestureDetector(
+    return Expanded(
+      child: GestureDetector(
       onTap: () {
         if (_isProcessing || _isUploading) return;
         setState(() {
           _selectedIndex = index;
+          _file = null;
         });
       },
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  )
-                ]
-              : [],
+          color: isSelected ? const Color(0xFFF1F5F9) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
             Icon(
               icon,
               size: 18,
-              color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF64748B),
+              color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
             ),
             const SizedBox(width: 8),
             Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
@@ -755,6 +886,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -764,43 +896,58 @@ class _HomePageState extends State<HomePage> {
     } else if (_selectedIndex == 1) {
       return _buildFileMode(FileType.image, 'Select an image', 0, Icons.image);
     } else {
-      return _buildFileMode(FileType.video, 'Select a video (max 50MB)', 50 * 1024 * 1024, Icons.video_library);
+      return _buildFileMode(FileType.video, 'Select a video (max 50MB)', 50 * 1024 * 1024, Icons.movie_filter);
     }
   }
 
   Widget _buildTextMode() {
+    bool enabled = _hasEnoughCredits(0);
     return Column(
       key: const ValueKey(0),
       children: [
         Container(
-          height: 180,
+          height: 230,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            color: enabled ? Colors.white : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+          ),
+          child: Stack(
+            children: [
+              TextField(
+                enabled: enabled,
+                controller: _textController,
+                maxLines: null,
+                expands: true,
+                maxLength: 300,
+                style: GoogleFonts.outfit(fontSize: 16, height: 1.5, color: const Color(0xFF0F172A)),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.only(left: 20, top: 20, right: 48, bottom: 20),
+                  hintText: 'e.g. A group of friends discover an abandoned film reel that brings a terrifying entity to life...',
+                  hintStyle: GoogleFonts.outfit(
+                    color: const Color(0xFF94A3B8),
+                    fontSize: 16,
+                  ),
+                  counterStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                ),
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _textController,
+                builder: (context, value, child) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return Positioned(
+                    top: 8,
+                    right: 8,
+                    child: IconButton(
+                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
+                      onPressed: () => _textController.clear(),
+                      splashRadius: 20,
+                    ),
+                  );
+                },
               ),
             ],
-          ),
-          child: TextField(
-            controller: _textController,
-            maxLines: null,
-            expands: true,
-            maxLength: 300,
-            style: const TextStyle(fontSize: 16, height: 1.5, color: Color(0xFF0F172A)),
-            decoration: const InputDecoration(
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.all(20),
-              hintText: 'e.g. A group of friends discover an abandoned film reel that brings a terrifying entity to life...',
-              hintStyle: TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 16,
-              ),
-            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -810,46 +957,42 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildFileMode(FileType type, String title, int maxBytes, IconData icon) {
+    bool enabled = _hasEnoughCredits(type == FileType.image ? 1 : 2);
     return Column(
       key: ValueKey(type == FileType.image ? 1 : 2),
       children: [
         if (_file == null)
           GestureDetector(
-            onTap: () => _pickFile(type, maxBytes),
+            onTap: enabled ? () => _pickFile(type, maxBytes) : null,
             child: Container(
+              height: 230,
+              alignment: Alignment.center,
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 24),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0), style: BorderStyle.solid),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: enabled ? Colors.white : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFEFF6FF),
+                      color: Color(0xFFF1F5F9),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, size: 32, color: const Color(0xFF2563EB)),
+                    child: Icon(icon, size: 36, color: const Color(0xFF64748B)),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     title,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                    style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Tap to browse',
-                    style: TextStyle(fontSize: 14, color: const Color(0xFF64748B).withValues(alpha: 0.8)),
+                    style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF64748B)),
                   ),
                 ],
               ),
@@ -857,19 +1000,14 @@ class _HomePageState extends State<HomePage> {
           )
         else
           Container(
+            height: 230,
+            alignment: Alignment.center,
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Row(
               children: [
@@ -877,7 +1015,7 @@ class _HomePageState extends State<HomePage> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: type == FileType.image && _file!.path != null
@@ -885,25 +1023,26 @@ class _HomePageState extends State<HomePage> {
                           borderRadius: BorderRadius.circular(8),
                           child: Image.file(File(_file!.path!), fit: BoxFit.cover),
                         )
-                      : Icon(icon, color: const Color(0xFF2563EB)),
+                      : Icon(icon, color: const Color(0xFF64748B), size: 32),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _file!.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${(_file!.size / (1024 * 1024)).toStringAsFixed(1)} MB',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                      ),
-                    ],
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _file!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(fontWeight: FontWeight.w600, color: const Color(0xFF0F172A), fontSize: 16),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${(_file!.size / (1024 * 1024)).toStringAsFixed(1)} MB',
+                            style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
+                          ),
+                        ],
                   ),
                 ),
                 IconButton(
@@ -922,51 +1061,59 @@ class _HomePageState extends State<HomePage> {
                 child: LinearProgressIndicator(
                   value: _progress,
                   backgroundColor: const Color(0xFFE2E8F0),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2563EB)),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF2A52BE)),
+                  minHeight: 4,
                 ),
               ),
               const SizedBox(height: 24),
             ],
           ),
-        _buildPrimaryButton('Analyze ${type == FileType.image ? "Image" : "Video"}', Icons.auto_awesome),
+        _buildPrimaryButton('Analyze ${type == FileType.image ? "Image" : "Video"}', Icons.search),
       ],
     );
   }
 
   Widget _buildPrimaryButton(String label, IconData icon) {
+    int requiredCredits = _selectedIndex == 0 ? 2 : (_selectedIndex == 1 ? 5 : 15);
+    bool hasEnough = _credits != null && _credits! >= requiredCredits;
+    bool isDisabled = _isProcessing || _isUploading || (_selectedIndex != 0 && _file == null) || !hasEnough;
+
+    String btnLabel = label;
+    if (_credits != null && !hasEnough) {
+      btnLabel = 'Need $requiredCredits credits';
+    }
+
     return SizedBox(
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
-        onPressed: _isProcessing || _isUploading || (_selectedIndex != 0 && _file == null) ? null : _processRequest,
+        onPressed: isDisabled ? null : _processRequest,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2563EB),
+          backgroundColor: const Color(0xFF2A52BE), // Cerulean Blue
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF94A3B8),
+          disabledBackgroundColor: const Color(0xFFE2E8F0),
+          disabledForegroundColor: const Color(0xFF94A3B8),
           elevation: 0,
+          padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: _isProcessing
             ? const SizedBox(
-                height: 24,
                 width: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(icon, size: 20),
                   const SizedBox(width: 8),
-                  Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(btnLabel, style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600)),
                 ],
               ),
       ),
     );
-  }
-}
+  }}
 
 
 class MovieResultPage extends StatefulWidget {

@@ -2,8 +2,8 @@ import { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { MediaService } from '../services/media.service.js';
 import { GeminiService } from '../services/gemini.service.js';
 import { OmdbService } from '../services/omdb.service.js';
+import { CreditsService } from '../services/credits.service.js';
 import { RecognitionResponse } from '../types/index.js';
-
 export async function recognizeRoutes(fastify: FastifyInstance, _options: FastifyPluginOptions) {
   // Health check endpoint
   fastify.get('/health', async () => {
@@ -17,7 +17,17 @@ export async function recognizeRoutes(fastify: FastifyInstance, _options: Fastif
   // Recognize from Image (multipart/form-data)
   fastify.post('/recognize/image', { preHandler: [fastify.authenticate] }, async (request, reply): Promise<RecognitionResponse | any> => {
     const startTime = Date.now();
+    const userId = (request.user as any).id;
     console.log(`\n📥 [POST /api/recognize/image] Incoming request from ${request.ip}`);
+
+    try {
+      await CreditsService.deduct(userId, 5, 'Image Recognition');
+    } catch (err: any) {
+      if (err.name === 'InsufficientCredits') {
+        return reply.status(402).send({ success: false, error: 'Insufficient credits. Requires 5 credits.' });
+      }
+      return reply.status(500).send({ success: false, error: 'Failed to process credits.' });
+    }
 
     try {
       const file = await request.file();
@@ -57,18 +67,33 @@ export async function recognizeRoutes(fastify: FastifyInstance, _options: Fastif
         },
       };
     } catch (error: any) {
+      try {
+        await CreditsService.refund(userId, 5, 'Refund: Image Recognition Failed');
+      } catch (refundErr) {
+        console.error('⚠️ Failed to refund credits:', refundErr);
+      }
       console.error('❌ Image Recognition Error:', error.message || error);
-      return {
+      return reply.send({
         success: false,
         error: error.message || 'Could not identify movie from image. Please try another image.',
-      };
+      });
     }
   });
 
   // Recognize from Video (multipart/form-data)
   fastify.post('/recognize/video', { preHandler: [fastify.authenticate] }, async (request, reply): Promise<RecognitionResponse | any> => {
     const startTime = Date.now();
+    const userId = (request.user as any).id;
     console.log(`\n📥 [POST /api/recognize/video] Incoming request from ${request.ip}`);
+
+    try {
+      await CreditsService.deduct(userId, 15, 'Video Recognition');
+    } catch (err: any) {
+      if (err.name === 'InsufficientCredits') {
+        return reply.status(402).send({ success: false, error: 'Insufficient credits. Requires 15 credits.' });
+      }
+      return reply.status(500).send({ success: false, error: 'Failed to process credits.' });
+    }
 
     try {
       const file = await request.file();
@@ -109,11 +134,16 @@ export async function recognizeRoutes(fastify: FastifyInstance, _options: Fastif
         },
       };
     } catch (error: any) {
+      try {
+        await CreditsService.refund(userId, 15, 'Refund: Video Recognition Failed');
+      } catch (refundErr) {
+        console.error('⚠️ Failed to refund credits:', refundErr);
+      }
       console.error('❌ Video Recognition Error:', error.message || error);
-      return {
+      return reply.send({
         success: false,
         error: error.message || 'Could not identify movie from video. Please try another clip.',
-      };
+      });
     }
   });
 
@@ -123,11 +153,22 @@ export async function recognizeRoutes(fastify: FastifyInstance, _options: Fastif
     { preHandler: [fastify.authenticate] },
     async (request, reply): Promise<RecognitionResponse | any> => {
       const startTime = Date.now();
+      const userId = (request.user as any).id;
       const description = request.body?.description?.trim();
       console.log(`\n📥 [POST /api/recognize/text] Incoming request from ${request.ip}`);
       console.log(`📝 Description: "${description}"`);
 
+      try {
+        await CreditsService.deduct(userId, 2, 'Text Recognition');
+      } catch (err: any) {
+        if (err.name === 'InsufficientCredits') {
+          return reply.status(402).send({ success: false, error: 'Insufficient credits. Requires 2 credits.' });
+        }
+        return reply.status(500).send({ success: false, error: 'Failed to process credits.' });
+      }
+
       if (!description) {
+        await CreditsService.refund(userId, 2, 'Refund: Missing description');
         reply.status(400);
         return { success: false, error: 'Please provide a movie description.' };
       }
@@ -154,11 +195,16 @@ export async function recognizeRoutes(fastify: FastifyInstance, _options: Fastif
           },
         };
       } catch (error: any) {
+        try {
+          await CreditsService.refund(userId, 2, 'Refund: Text Recognition Failed');
+        } catch (refundErr) {
+          console.error('⚠️ Failed to refund credits:', refundErr);
+        }
         console.error('❌ Text Recognition Error:', error.message || error);
-        return {
+        return reply.send({
           success: false,
           error: error.message || 'Could not identify movie from description. Please add more details.',
-        };
+        });
       }
     }
   );

@@ -236,6 +236,28 @@ class ApiService {
     }
   }
 
+  /// Fetch current user profile and credits
+  static Future<Map<String, dynamic>> fetchMe() async {
+    final uri = Uri.parse('$baseUrl/api/auth/me');
+    debugPrint('[ApiService] Fetching user profile from $uri...');
+    try {
+      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data['user'];
+        }
+      }
+      if (response.statusCode == 401) {
+        throw Exception('Unauthorized');
+      }
+      throw Exception('Failed to fetch profile: ${response.statusCode}');
+    } catch (e) {
+      debugPrint('[ApiService] fetchMe error: $e');
+      rethrow;
+    }
+  }
+
   /// Recognize movie from an image
   static Future<RecognitionResult> recognizeImage({
     String? filePath,

@@ -13,10 +13,23 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  googleId  String   @unique
-  email     String   @unique
-  name      String
-  avatarUrl String?
-  createdAt DateTime @default(now())
+  id           String        @id @default(uuid())
+  googleId     String        @unique
+  email        String        @unique
+  name         String
+  avatarUrl    String?
+  credits      Int           @default(10)
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  amount      Int      // Negative for usage, positive for top-up
+  type        String   // e.g., "USAGE", "REFUND", "BONUS"
+  description String
+  createdAt   DateTime @default(now())
+  
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
 }

@@ -45,4 +45,21 @@ export async function authRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ success: false, error: 'Auth failed: ' + (err.stack || err.message) });
     }
   });
+
+  // Fetch current user details (including credits)
+  fastify.get('/auth/me', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: (request.user as any).id },
+        select: { id: true, name: true, email: true, avatarUrl: true, credits: true },
+      });
+      if (!user) {
+        return reply.status(404).send({ success: false, error: 'User not found' });
+      }
+      return reply.send({ success: true, user });
+    } catch (err: any) {
+      request.log.error(err);
+      return reply.status(500).send({ success: false, error: 'Failed to fetch profile' });
+    }
+  });
 }
