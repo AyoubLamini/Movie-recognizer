@@ -4,6 +4,7 @@
   "description": "Fastify TypeScript backend for Movie Recognition",
   "main": "dist/index.js",
   "scripts": {
+    "predev": "node scripts/ensure-db.mjs",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js"

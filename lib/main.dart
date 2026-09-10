@@ -999,7 +999,8 @@ class _HomePageState extends State<HomePage> {
                     color: const Color(0xFF94A3B8),
                     fontSize: 16,
                   ),
-                  counterStyle: const TextStyle(color: Color(0xFF94A3B8)),
+                  // Built-in counter is replaced below so the clear button doesn't shift its position.
+                  counterText: '',
                 ),
               ),
             ),
@@ -1014,6 +1015,19 @@ class _HomePageState extends State<HomePage> {
                     icon: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
                     onPressed: () => _textController.clear(),
                     splashRadius: 20,
+                  );
+                },
+              ),
+            ),
+            Positioned(
+              bottom: 8,
+              right: 20,
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _textController,
+                builder: (context, value, child) {
+                  return Text(
+                    '${value.text.length}/300',
+                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
                   );
                 },
               ),
