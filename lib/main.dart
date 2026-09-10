@@ -695,51 +695,54 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: Text('Movie Finder', style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 20)),
         centerTitle: true,
-        actions: [
-          if (_credits != null)
-            Center(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => showGetCreditsSheet(context),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF87CEEB), // Sky Blue solid
+        leadingWidth: 92,
+        leading: _credits != null
+            ? Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Center(
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.bolt, color: Color(0xFF000080), size: 16),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$_credits',
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF000080)),
+                    onTap: () => showGetCreditsSheet(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF87CEEB).withValues(alpha: 0.9), // Sky Blue solid
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1),
                       ),
-                      const SizedBox(width: 2),
-                      const Icon(Icons.add_circle, color: Color(0xFF000080), size: 14),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.bolt_rounded, color: Color(0xFF000080), size: 15),
+                          const SizedBox(width: 5),
+                          Text(
+                            '$_credits',
+                            style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF000080), fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
+              )
+            : null,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: 'Sign Out',
+                icon: const Icon(Icons.logout, color: Colors.white, size: 22),
+                onPressed: () async {
+                  await AuthService.signOut();
+                  if (context.mounted) {
+                    Navigator.pushReplacementNamed(context, '/login');
+                  }
+                },
               ),
             ),
-          IconButton(
-            tooltip: 'Server Settings',
-            icon: Icon(
-              Icons.dns_outlined,
-              color: _isConnected == true ? Colors.white : Colors.redAccent,
-            ),
-            onPressed: () => showServerSettingsDialog(context, _checkServer),
-          ),
-          IconButton(
-            tooltip: 'Sign Out',
-            icon: const Icon(Icons.logout, color: Colors.white),
-            onPressed: () async {
-              await AuthService.signOut();
-              if (context.mounted) {
-                Navigator.pushReplacementNamed(context, '/login');
-              }
-            },
           ),
         ],
       ),
