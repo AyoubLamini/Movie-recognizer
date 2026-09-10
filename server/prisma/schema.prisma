@@ -45,6 +45,8 @@ model WatchlistItem {
   displayType String
   imdbUrl     String
   trailerUrl  String
+  watched     Boolean  @default(false)
+  rating      Int?
   createdAt   DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

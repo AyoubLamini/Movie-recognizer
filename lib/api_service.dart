@@ -190,6 +190,8 @@ class WatchlistItem {
   final String displayType;
   final String imdbUrl;
   final String trailerUrl;
+  final bool watched;
+  final int? rating;
 
   WatchlistItem({
     required this.imdbID,
@@ -200,6 +202,8 @@ class WatchlistItem {
     required this.displayType,
     required this.imdbUrl,
     required this.trailerUrl,
+    this.watched = false,
+    this.rating,
   });
 
   factory WatchlistItem.fromMovieDetails(MovieDetails movie) {
@@ -225,6 +229,8 @@ class WatchlistItem {
       displayType: json['displayType'] ?? 'Movie',
       imdbUrl: json['imdbUrl'] ?? '',
       trailerUrl: json['trailerUrl'] ?? '',
+      watched: json['watched'] ?? false,
+      rating: json['rating'],
     );
   }
 
@@ -237,7 +243,24 @@ class WatchlistItem {
         'displayType': displayType,
         'imdbUrl': imdbUrl,
         'trailerUrl': trailerUrl,
+        'watched': watched,
+        'rating': rating,
       };
+
+  WatchlistItem copyWith({bool? watched, int? rating, bool clearRating = false}) {
+    return WatchlistItem(
+      imdbID: imdbID,
+      title: title,
+      year: year,
+      poster: poster,
+      imdbRating: imdbRating,
+      displayType: displayType,
+      imdbUrl: imdbUrl,
+      trailerUrl: trailerUrl,
+      watched: watched ?? this.watched,
+      rating: clearRating ? null : (rating ?? this.rating),
+    );
+  }
 }
 
 class ApiService {
@@ -357,6 +380,31 @@ class ApiService {
       }
     } catch (e) {
       debugPrint('[ApiService] addToWatchlist error: $e');
+      rethrow;
+    }
+  }
+
+  /// Update the watched status and/or personal rating (1-10) for a watchlist item.
+  static Future<void> updateWatchlistItem(String imdbID, {bool? watched, int? rating, bool clearRating = false}) async {
+    final uri = Uri.parse('$baseUrl/api/watchlist/$imdbID');
+    final body = <String, dynamic>{
+      if (watched != null) 'watched': watched,
+      if (clearRating) 'rating': null else if (rating != null) 'rating': rating,
+    };
+    try {
+      final response = await http.patch(
+        uri,
+        headers: {'Content-Type': 'application/json', ..._headers},
+        body: jsonEncode(body),
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) {
+        throw Exception('Unauthorized');
+      }
+      if (response.statusCode != 200) {
+        throw Exception('Failed to update watchlist item: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[ApiService] updateWatchlistItem error: $e');
       rethrow;
     }
   }

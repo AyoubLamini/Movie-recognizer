@@ -1303,7 +1303,9 @@ class _MovieResultPageState extends State<MovieResultPage> with TickerProviderSt
   }
 
   Widget _buildErrorView(String movieName, String description, String type) {
-    return SingleChildScrollView(
+    return ScrollConfiguration(
+      behavior: ScrollBehavior().copyWith(overscroll: false),
+      child: SingleChildScrollView(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Center(
@@ -1401,11 +1403,14 @@ class _MovieResultPageState extends State<MovieResultPage> with TickerProviderSt
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _buildMovieView(MovieDetails movie, String description, String matchConfidence, String analyzeTime, String type) {
-    return SingleChildScrollView(
+    return ScrollConfiguration(
+      behavior: ScrollBehavior().copyWith(overscroll: false),
+      child: SingleChildScrollView(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       child: Center(
@@ -1467,6 +1472,7 @@ class _MovieResultPageState extends State<MovieResultPage> with TickerProviderSt
             ],
           ),
         ),
+      ),
       ),
     );
   }

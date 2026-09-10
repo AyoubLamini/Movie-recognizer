@@ -68,6 +68,77 @@ class WatchlistPageState extends State<WatchlistPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _toggleWatched(WatchlistItem item) async {
+    final index = _items.indexWhere((e) => e.imdbID == item.imdbID);
+    if (index == -1) return;
+    final previous = _items[index];
+    setState(() => _items[index] = previous.copyWith(watched: !previous.watched));
+    try {
+      await ApiService.updateWatchlistItem(item.imdbID, watched: !previous.watched);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _items[index] = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update: ${'$e'.replaceAll('Exception: ', '')}')),
+      );
+    }
+  }
+
+  Future<void> _setRating(WatchlistItem item, int? rating) async {
+    final index = _items.indexWhere((e) => e.imdbID == item.imdbID);
+    if (index == -1) return;
+    final previous = _items[index];
+    setState(() => _items[index] = previous.copyWith(rating: rating, clearRating: rating == null));
+    try {
+      await ApiService.updateWatchlistItem(item.imdbID, rating: rating, clearRating: rating == null);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _items[index] = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update rating: ${'$e'.replaceAll('Exception: ', '')}')),
+      );
+    }
+  }
+
+  Future<void> _openRatingPicker(WatchlistItem item) async {
+    final selected = await showDialog<int?>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Rate "${item.title}"', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
+        content: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: List.generate(10, (i) {
+            final value = i + 1;
+            final isSelected = item.rating == value;
+            return ChoiceChip(
+              label: Text('$value'),
+              selected: isSelected,
+              selectedColor: const Color(0xFF2A52BE),
+              labelStyle: TextStyle(color: isSelected ? Colors.white : const Color(0xFF0F172A), fontWeight: FontWeight.w600),
+              onSelected: (_) => Navigator.pop(context, value),
+            );
+          }),
+        ),
+        actions: [
+          if (item.rating != null)
+            TextButton(
+              onPressed: () => Navigator.pop(context, null),
+              style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+              child: const Text('Clear rating'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, item.rating),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    if (selected == item.rating) return;
+    _setRating(item, selected);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -153,11 +224,14 @@ class WatchlistPageState extends State<WatchlistPage> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView.separated(
-            padding: const EdgeInsets.all(20),
-            itemCount: _items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (context, index) => _buildCard(_items[index]),
+          child: ScrollConfiguration(
+            behavior: ScrollBehavior().copyWith(overscroll: false),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(20),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 16),
+              itemBuilder: (context, index) => _buildCard(_items[index]),
+            ),
           ),
         ),
       ),
@@ -237,6 +311,18 @@ class WatchlistPageState extends State<WatchlistPage> {
             Row(
               children: [
                 Expanded(
+                  child: _buildWatchedToggle(item),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildRatingButton(item),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _launchUrl(item.trailerUrl),
                     icon: const Icon(Icons.play_circle_outline, size: 18),
@@ -272,8 +358,43 @@ class WatchlistPageState extends State<WatchlistPage> {
     );
   }
 
-  Widget _posterPlaceholder() {
-    return Container(
+  Widget _buildWatchedToggle(WatchlistItem item) {
+    final watched = item.watched;
+    return OutlinedButton.icon(
+      onPressed: () => _toggleWatched(item),
+      icon: Icon(watched ? Icons.check_circle : Icons.check_circle_outline, size: 18),
+      label: Text(
+        watched ? 'Watched' : 'Mark watched',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: watched ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+        side: BorderSide(color: watched ? const Color(0xFF16A34A) : const Color(0xFFE2E8F0)),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Widget _buildRatingButton(WatchlistItem item) {
+    final rating = item.rating;
+    return OutlinedButton.icon(
+      onPressed: () => _openRatingPicker(item),
+      icon: Icon(rating != null ? Icons.star : Icons.star_border, size: 18, color: rating != null ? const Color(0xFFF59E0B) : null),
+      label: Text(
+        rating != null ? '$rating/10' : 'Rate it',
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: rating != null ? const Color(0xFFB45309) : const Color(0xFF64748B),
+        side: BorderSide(color: rating != null ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0)),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Widget _posterPlaceholder() {    return Container(
       width: 80,
       height: 118,
       color: const Color(0xFFEFF6FF),
