@@ -26,6 +26,8 @@ class AuthService {
 
   static Future<String?> signIn() async {
     try {
+      // Force sign out first to clear any cached, expired ID tokens
+      await _googleSignIn.signOut();
       final GoogleSignInAccount? account = await _googleSignIn.signIn();
       if (account == null) return 'Sign in canceled by user.';
 

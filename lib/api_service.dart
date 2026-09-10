@@ -181,6 +181,65 @@ class RecognitionResult {
       };
 }
 
+class WatchlistItem {
+  final String imdbID;
+  final String title;
+  final String year;
+  final String poster;
+  final String imdbRating;
+  final String displayType;
+  final String imdbUrl;
+  final String trailerUrl;
+
+  WatchlistItem({
+    required this.imdbID,
+    required this.title,
+    required this.year,
+    required this.poster,
+    required this.imdbRating,
+    required this.displayType,
+    required this.imdbUrl,
+    required this.trailerUrl,
+  });
+
+  factory WatchlistItem.fromMovieDetails(MovieDetails movie) {
+    return WatchlistItem(
+      imdbID: movie.imdbID,
+      title: movie.title,
+      year: movie.year,
+      poster: movie.poster,
+      imdbRating: movie.imdbRating,
+      displayType: movie.displayType,
+      imdbUrl: movie.imdbUrl,
+      trailerUrl: movie.trailerSearchUrl,
+    );
+  }
+
+  factory WatchlistItem.fromJson(Map<String, dynamic> json) {
+    return WatchlistItem(
+      imdbID: json['imdbID'] ?? '',
+      title: json['title'] ?? '',
+      year: json['year'] ?? '',
+      poster: json['poster'] ?? '',
+      imdbRating: json['imdbRating'] ?? 'N/A',
+      displayType: json['displayType'] ?? 'Movie',
+      imdbUrl: json['imdbUrl'] ?? '',
+      trailerUrl: json['trailerUrl'] ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'imdbID': imdbID,
+        'title': title,
+        'year': year,
+        'poster': poster,
+        'imdbRating': imdbRating,
+        'displayType': displayType,
+        'imdbUrl': imdbUrl,
+        'trailerUrl': trailerUrl,
+      };
+}
+
 class ApiService {
   static String? _customBaseUrl;
 
@@ -189,7 +248,7 @@ class ApiService {
       final custom = _customBaseUrl!.trim();
       return custom.endsWith('/') ? custom.substring(0, custom.length - 1) : custom;
     }
-    final url = dotenv.env['BACKEND_URL'] ?? 'http://192.168.1.36:3005';
+    final url = dotenv.env['BACKEND_URL'] ?? 'http://10.0.2.2:3005';
     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
   }
 
@@ -254,6 +313,67 @@ class ApiService {
       throw Exception('Failed to fetch profile: ${response.statusCode}');
     } catch (e) {
       debugPrint('[ApiService] fetchMe error: $e');
+      rethrow;
+    }
+  }
+
+  /// Fetch the current user's watchlist
+  static Future<List<WatchlistItem>> fetchWatchlist() async {
+    final uri = Uri.parse('$baseUrl/api/watchlist');
+    try {
+      final response = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) {
+        throw Exception('Unauthorized');
+      }
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          final items = (data['items'] as List).cast<Map<String, dynamic>>();
+          return items.map((e) => WatchlistItem.fromJson(e)).toList();
+        }
+      }
+      throw Exception('Failed to fetch watchlist: ${response.statusCode}');
+    } catch (e) {
+      debugPrint('[ApiService] fetchWatchlist error: $e');
+      rethrow;
+    }
+  }
+
+  /// Add a movie/series to the watchlist
+  static Future<void> addToWatchlist(MovieDetails movie) async {
+    final uri = Uri.parse('$baseUrl/api/watchlist');
+    final item = WatchlistItem.fromMovieDetails(movie);
+    try {
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json', ..._headers},
+        body: jsonEncode(item.toJson()),
+      ).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) {
+        throw Exception('Unauthorized');
+      }
+      if (response.statusCode != 200) {
+        throw Exception('Failed to add to watchlist: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[ApiService] addToWatchlist error: $e');
+      rethrow;
+    }
+  }
+
+  /// Remove a movie/series from the watchlist
+  static Future<void> removeFromWatchlist(String imdbID) async {
+    final uri = Uri.parse('$baseUrl/api/watchlist/$imdbID');
+    try {
+      final response = await http.delete(uri, headers: _headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 401) {
+        throw Exception('Unauthorized');
+      }
+      if (response.statusCode != 200) {
+        throw Exception('Failed to remove from watchlist: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[ApiService] removeFromWatchlist error: $e');
       rethrow;
     }
   }

@@ -4,6 +4,7 @@ import multipart from '@fastify/multipart';
 import { env } from './config/env.js';
 import { recognizeRoutes } from './routes/recognize.routes.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { watchlistRoutes } from './routes/watchlist.routes.js';
 import fastifyJwt from '@fastify/jwt';
 
 declare module 'fastify' {
@@ -43,6 +44,7 @@ async function bootstrap() {
   await fastify.register(fastifyJwt, { secret: env.JWT_SECRET });
   await fastify.register(authRoutes, { prefix: '/api' });
   await fastify.register(recognizeRoutes, { prefix: '/api' });
+  await fastify.register(watchlistRoutes, { prefix: '/api' });
 
   // Global error handler
   fastify.setErrorHandler((error: FastifyError, _request, reply) => {

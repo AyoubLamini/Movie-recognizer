@@ -11,6 +11,7 @@ A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to
   - 🎥 **Video**: Upload a short video clip/scene.
   - 📝 **Text**: Describe a movie's plot or quotes.
 - **Rich Movie Details**: High-quality posters, IMDB ratings, cast, and plot information powered by OMDb.
+- **Watchlist**: Save recognized movies/shows to a personal watchlist backed by the database.
 - **SaaS Ready**: Built with Prisma and SQLite, architected to support future credit systems and subscriptions.
 
 ## 🏗️ Architecture

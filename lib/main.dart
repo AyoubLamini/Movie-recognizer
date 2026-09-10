@@ -13,6 +13,7 @@ import 'api_service.dart';
 import 'scroll_down_indicator.dart';
 import 'auth_service.dart';
 import 'login_page.dart';
+import 'watchlist_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,9 +50,76 @@ class MovieRecognitionApp extends StatelessWidget {
       home: const SplashPage(),
       routes: {
         '/login': (context) => const LoginPage(),
-        '/home': (context) => const HomePage(),
+        '/home': (context) => const MainScaffold(),
         '/movie-result': (context) => const MovieResultPage(),
       },
+    );
+  }
+}
+
+/// Bottom navigation shell hosting the Recognition and Watchlist tabs.
+class MainScaffold extends StatefulWidget {
+  const MainScaffold({super.key});
+
+  @override
+  State<MainScaffold> createState() => _MainScaffoldState();
+}
+
+class _MainScaffoldState extends State<MainScaffold> {
+  int _tabIndex = 0;
+  final GlobalKey<WatchlistPageState> _watchlistKey = GlobalKey<WatchlistPageState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _tabIndex,
+        children: [
+          const HomePage(),
+          WatchlistPage(key: _watchlistKey),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, -2)),
+          ],
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              Expanded(child: _buildNavItem(0, Icons.search_rounded, 'Recognize')),
+              Expanded(child: _buildNavItem(1, Icons.bookmark_rounded, 'Watchlist')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(int index, IconData icon, String label) {
+    final isSelected = _tabIndex == index;
+    final color = isSelected ? const Color(0xFF2A52BE) : const Color(0xFF94A3B8);
+    return InkWell(
+      onTap: () {
+        setState(() => _tabIndex = index);
+        if (index == 1) _watchlistKey.currentState?.refresh();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: GoogleFonts.outfit(fontSize: 12, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500, color: color),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -130,7 +198,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const HomePage(),
+          pageBuilder: (context, animation, secondaryAnimation) => const MainScaffold(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
@@ -291,7 +359,7 @@ void showServerSettingsDialog(BuildContext context, [VoidCallback? onUpdated]) {
                 controller: controller,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                  hintText: 'http://192.168.1.36:3005',
+                  hintText: dotenv.env['BACKEND_URL'] ?? 'http://10.0.2.2:3005',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
@@ -301,9 +369,11 @@ void showServerSettingsDialog(BuildContext context, [VoidCallback? onUpdated]) {
                 runSpacing: 6,
                 children: [
                   ActionChip(
-                    label: const Text('192.168.1.36:3005', style: TextStyle(fontSize: 11)),
+                    label: const Text('Load from .env', style: TextStyle(fontSize: 11)),
                     onPressed: () {
-                      setDialogState(() => controller.text = 'http://192.168.1.36:3005');
+                      if (dotenv.env['BACKEND_URL'] != null) {
+                        setDialogState(() => controller.text = dotenv.env['BACKEND_URL']!);
+                      }
                     },
                   ),
                   ActionChip(
@@ -905,16 +975,16 @@ class _HomePageState extends State<HomePage> {
     return Column(
       key: const ValueKey(0),
       children: [
-        Container(
-          height: 230,
-          decoration: BoxDecoration(
-            color: enabled ? Colors.white : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Stack(
-            children: [
-              TextField(
+        Stack(
+          children: [
+            Container(
+              height: 230,
+              decoration: BoxDecoration(
+                color: enabled ? Colors.white : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: TextField(
                 enabled: enabled,
                 controller: _textController,
                 maxLines: null,
@@ -932,23 +1002,23 @@ class _HomePageState extends State<HomePage> {
                   counterStyle: const TextStyle(color: Color(0xFF94A3B8)),
                 ),
               ),
-              ValueListenableBuilder<TextEditingValue>(
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: _textController,
                 builder: (context, value, child) {
                   if (value.text.isEmpty) return const SizedBox.shrink();
-                  return Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton(
-                      icon: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
-                      onPressed: () => _textController.clear(),
-                      splashRadius: 20,
-                    ),
+                  return IconButton(
+                    icon: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
+                    onPressed: () => _textController.clear(),
+                    splashRadius: 20,
                   );
                 },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         const SizedBox(height: 24),
         _buildPrimaryButton('Find Movie', Icons.search),
@@ -1125,6 +1195,8 @@ class MovieResultPage extends StatefulWidget {
 
 class _MovieResultPageState extends State<MovieResultPage> with TickerProviderStateMixin {
   final ScrollController _scrollController = ScrollController();
+  bool _isAddingToWatchlist = false;
+  bool _addedToWatchlist = false;
 
   @override
   void dispose() {
@@ -1135,6 +1207,41 @@ class _MovieResultPageState extends State<MovieResultPage> with TickerProviderSt
   Future<void> _launchUrl(String url) async {
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _addToWatchlist(MovieDetails movie) async {
+    if (_isAddingToWatchlist || _addedToWatchlist) return;
+    setState(() => _isAddingToWatchlist = true);
+    try {
+      await ApiService.addToWatchlist(movie);
+      if (!mounted) return;
+      setState(() {
+        _isAddingToWatchlist = false;
+        _addedToWatchlist = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Text('Added to watchlist', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          backgroundColor: const Color(0xFF16A34A),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isAddingToWatchlist = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to add: ${'$e'.replaceAll('Exception: ', '')}')),
+      );
+    }
   }
 
   @override
@@ -1435,36 +1542,67 @@ class _MovieResultPageState extends State<MovieResultPage> with TickerProviderSt
   }
 
   Widget _buildActionButtons(MovieDetails movie) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: ElevatedButton(
-            onPressed: () => _launchUrl(movie.trailerSearchUrl),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () => _launchUrl(movie.trailerSearchUrl),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Watch Trailer', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
             ),
-            child: const Text('Watch Trailer', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _launchUrl(movie.imdbUrl),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0F172A),
+                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('IMDb Page', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: OutlinedButton(
-            onPressed: () => _launchUrl(movie.imdbUrl),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _addedToWatchlist ? null : () => _addToWatchlist(movie),
+            icon: _isAddingToWatchlist
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2A52BE))),
+                  )
+                : Icon(_addedToWatchlist ? Icons.bookmark : Icons.bookmark_add_outlined, size: 20),
+            label: Text(
+              _addedToWatchlist ? 'Added to Watchlist' : 'Add to Watchlist',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF0F172A),
-              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              foregroundColor: const Color(0xFF2A52BE),
+              disabledForegroundColor: const Color(0xFF16A34A),
+              side: BorderSide(color: _addedToWatchlist ? const Color(0xFF16A34A) : const Color(0xFF2A52BE)),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('IMDb Page', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           ),
         ),
       ],

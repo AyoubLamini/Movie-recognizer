@@ -13,14 +13,15 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  googleId     String        @unique
-  email        String        @unique
-  name         String
-  avatarUrl    String?
-  credits      Int           @default(10)
-  createdAt    DateTime      @default(now())
-  transactions Transaction[]
+  id            String          @id @default(uuid())
+  googleId      String          @unique
+  email         String          @unique
+  name          String
+  avatarUrl     String?
+  credits       Int             @default(10)
+  createdAt     DateTime        @default(now())
+  transactions  Transaction[]
+  watchlist     WatchlistItem[]
 }
 
 model Transaction {
@@ -32,4 +33,22 @@ model Transaction {
   
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId String
+}
+
+model WatchlistItem {
+  id          String   @id @default(uuid())
+  imdbID      String
+  title       String
+  year        String
+  poster      String
+  imdbRating  String
+  displayType String
+  imdbUrl     String
+  trailerUrl  String
+  createdAt   DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@unique([userId, imdbID])
 }
