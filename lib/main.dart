@@ -14,6 +14,7 @@ import 'scroll_down_indicator.dart';
 import 'auth_service.dart';
 import 'login_page.dart';
 import 'watchlist_page.dart';
+import 'premium_dialogs.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -697,22 +698,28 @@ class _HomePageState extends State<HomePage> {
         actions: [
           if (_credits != null)
             Center(
-              child: Container(
-                margin: const EdgeInsets.only(right: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF87CEEB), // Sky Blue solid
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.bolt, color: Color(0xFF000080), size: 16),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$_credits',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF000080)),
-                    ),
-                  ],
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => showGetCreditsSheet(context),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF87CEEB), // Sky Blue solid
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.bolt, color: Color(0xFF000080), size: 16),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$_credits',
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF000080)),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.add_circle, color: Color(0xFF000080), size: 14),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1160,7 +1167,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildPrimaryButton(String label, IconData icon) {
     int requiredCredits = _selectedIndex == 0 ? 2 : (_selectedIndex == 1 ? 5 : 15);
     bool hasEnough = _credits != null && _credits! >= requiredCredits;
-    bool isDisabled = _isProcessing || _isUploading || (_selectedIndex != 0 && _file == null) || !hasEnough;
+    bool isDisabled = _isProcessing || _isUploading || (_selectedIndex != 0 && _file == null);
 
     String btnLabel = label;
     if (_credits != null && !hasEnough) {
@@ -1171,7 +1178,7 @@ class _HomePageState extends State<HomePage> {
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
-        onPressed: isDisabled ? null : _processRequest,
+        onPressed: isDisabled ? null : (hasEnough ? _processRequest : () => showGetCreditsSheet(context)),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF2A52BE), // Cerulean Blue
           foregroundColor: Colors.white,
