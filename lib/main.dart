@@ -12,7 +12,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api_service.dart';
 import 'scroll_down_indicator.dart';
 import 'auth_service.dart';
-import 'login_page.dart';
 import 'watchlist_page.dart';
 import 'premium_dialogs.dart';
 
@@ -32,7 +31,7 @@ class MovieRecognitionApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Movie Recognition',
+      title: 'Movie Finder',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -50,7 +49,7 @@ class MovieRecognitionApp extends StatelessWidget {
       ),
       home: const SplashPage(),
       routes: {
-        '/login': (context) => const LoginPage(),
+        '/login': (context) => const SplashPage(),
         '/home': (context) => const MainScaffold(),
         '/movie-result': (context) => const MovieResultPage(),
       },
@@ -183,6 +182,8 @@ class SplashPage extends StatefulWidget {
 
 class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateMixin {
   double _scale = 0.8;
+  bool _checkingAuth = true;
+  bool _signingIn = false;
 
   @override
   void initState() {
@@ -193,7 +194,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
 
   Future<void> _checkAuth() async {
     await AuthService.init();
-    await Future.delayed(const Duration(milliseconds: 2200));
+    await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
     if (AuthService.token != null) {
       Navigator.pushReplacement(
@@ -205,13 +206,28 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
         ),
       );
     } else {
+      setState(() => _checkingAuth = false);
+    }
+  }
+
+  Future<void> _handleSignIn() async {
+    setState(() => _signingIn = true);
+    final error = await AuthService.signIn();
+    if (!mounted) return;
+    setState(() => _signingIn = false);
+
+    if (error == null) {
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const LoginPage(),
+          pageBuilder: (context, animation, secondaryAnimation) => const MainScaffold(),
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
         ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed: $error', style: const TextStyle(fontSize: 12)), duration: const Duration(seconds: 5)),
       );
     }
   }
@@ -220,48 +236,67 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF000080),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.8, end: _scale),
-              duration: const Duration(milliseconds: 700),
-              builder: (context, val, child) => Transform.scale(scale: val, child: child),
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  shape: BoxShape.circle,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.8, end: _scale),
+                  duration: const Duration(milliseconds: 700),
+                  builder: (context, val, child) => Transform.scale(scale: val, child: child),
+                  child: Image.asset(
+                    'assets/images/MovieFinder.png',
+                    width: 120,
+                    height: 120,
+                    fit: BoxFit.contain,
+                  ),
                 ),
-                child: const Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(Icons.movie_filter, size: 64, color: Colors.white),
-                    Icon(Icons.search, size: 28, color: Colors.white70),
-                  ],
+                const SizedBox(height: 24),
+                const Text(
+                  'Movie Finder',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                const Text(
+                  'AI powered recognition',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: Colors.white70,
+                  ),
+                ),
+                const SizedBox(height: 48),
+                if (_checkingAuth || _signingIn)
+                  const CircularProgressIndicator(color: Colors.white)
+                else
+                  ElevatedButton.icon(
+                    onPressed: _handleSignIn,
+                    icon: const Icon(Icons.login),
+                    label: const Text('Sign in with Google'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF0F172A),
+                      elevation: 2,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 24),
-            const Text(
-              'Movie Finder',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Powered by AI',
-              style: TextStyle(
-                fontSize: 14,
-                fontStyle: FontStyle.italic,
-                color: Colors.white70,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
