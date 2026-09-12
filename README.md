@@ -2,7 +2,7 @@
 
 A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to identify movies from images, short video clips, or text descriptions, enriched with rich details from the OMDb API.
 
-## 🌟 Features
+##  Features
 
 - **Google Authentication**: Secure login using Google Sign-in on Android, iOS, and Web.
 - **JWT Protection**: Backend API secured with fastify-jwt tokens.
@@ -15,7 +15,7 @@ A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to
 - **Credits System**: Each user starts with a credit balance that's deducted per recognition request (2 credits for text, 5 for images, 15 for video), with automatic refunds on failed requests. "Get Credits" prompts (watch an ad or subscribe) appear when the balance runs low.
 
 
-## 🏗️ Architecture
+##  Architecture
 
 - **Frontend**: Flutter (Mobile & Web)
 - **Backend**: Fastify (Node.js)
@@ -23,7 +23,7 @@ A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to
 - **AI Model**: Google Gemini (gemini-3.1-flash-lite)
 - **External Data**: OMDb API
 
-## 🚀 Setup Instructions
+##  Setup Instructions
 
 ### 1. API Keys & OAuth Credentials Required
 
@@ -82,7 +82,7 @@ You will need the following credentials:
    flutter run
    ```
 
-## 🔒 Security
+##  Security
 
 This application uses a secure handshake between the Flutter App and Fastify Backend:
 1. Flutter gets an `idToken` from the native Google Sign-in flow.
