@@ -14,7 +14,6 @@ A cross-platform Flutter app and Fastify backend that uses Google's Gemini AI to
 - **Watchlist**: Save recognized movies/shows to a personal watchlist, mark them as watched, and leave a personal rating.
 - **Credits System**: Each user starts with a credit balance that's deducted per recognition request (2 credits for text, 5 for images, 15 for video), with automatic refunds on failed requests. "Get Credits" prompts (watch an ad or subscribe) appear when the balance runs low.
 
-## 🏗️ Architecture
 
 ## 🏗️ Architecture
 
